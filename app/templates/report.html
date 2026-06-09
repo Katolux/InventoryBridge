@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="{{ ui_locale }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ t("export.title") }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <div class="header-row">
+          <div>
+            <h1>{{ t("export.title") }}</h1>
+            <p>{{ t("export.subtitle") }}</p>
+          </div>
+          <form class="language-form" method="get">
+            <label for="lang">{{ t("ui.language") }}</label>
+            <select id="lang" name="lang" onchange="this.form.submit()">
+              <option value="de" {% if ui_locale == "de" %}selected{% endif %}>Deutsch</option>
+              <option value="en" {% if ui_locale == "en" %}selected{% endif %}>English</option>
+            </select>
+          </form>
+        </div>
+        <nav class="page-nav" aria-label="{{ t('nav.main_menu') }}">
+          <a class="button-link secondary-link" href="{{ url_for('main.index') }}">{{ t("nav.main_menu") }}</a>
+        </nav>
+      </header>
+      <section class="panel">
+        {% if exports %}
+          <h2>{{ t("export.available") }}</h2>
+          <ul class="export-list">
+            {% for export in exports %}
+              <li class="export-item">
+                <div>
+                  <a href="{{ url_for('export.download_workbook', session_id=export.id) }}">{{ export.export_name }}</a>
+                  <span>{{ export.workbook_name }}</span>
+                </div>
+                <div>
+                  <span>{{ t("export.session") }} #{{ export.id }}</span>
+                  <span>{{ t("export.year") }}: {{ export.target_sheet or export.selected_sheet or "-" }}</span>
+                  <span>{{ export.updated_at }}</span>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>{{ t("export.empty") }}</p>
+        {% endif %}
+      </section>
+      <footer class="app-footer">Inventar App &middot; Entwickelt von Alfonso Gomez-Jordana &middot; 2026</footer>
+    </main>
+  </body>
+</html>

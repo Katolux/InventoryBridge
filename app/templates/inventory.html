@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="{{ ui_locale }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ t("inventory.title") }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <div class="header-row">
+          <div>
+            <h1>{{ t("inventory.title") }}</h1>
+            <p>{% if session and session.selected_sheet %}{{ t("inventory.active_sheet") }}: {{ session.selected_sheet }}{% else %}{{ t("inventory.resumable_sessions") }}{% endif %}</p>
+          </div>
+          <form class="language-form" method="get">
+            <label for="lang">{{ t("ui.language") }}</label>
+            <select id="lang" name="lang" data-loading-message="{{ t('loading.language') }}" onchange="showLoading(this.dataset.loadingMessage); this.form.submit()">
+              <option value="de" {% if ui_locale == "de" %}selected{% endif %}>Deutsch</option>
+              <option value="en" {% if ui_locale == "en" %}selected{% endif %}>English</option>
+            </select>
+          </form>
+        </div>
+        <nav class="page-nav" aria-label="{{ t('nav.main_menu') }}">
+          <a class="button-link secondary-link" href="{{ url_for('main.index') }}">{{ t("nav.main_menu") }}</a>
+        </nav>
+      </header>
+      {% if error %}
+        <p class="message error">{{ error }}</p>
+      {% endif %}
+      {% if request.args.get("saved") %}
+        <p class="message success">{{ t("inventory.saved_one") }} {{ request.args.get("saved") }}.</p>
+      {% endif %}
+      {% if request.args.get("saved_count") %}
+        <p class="message success">{{ request.args.get("saved_count") }} {{ t("inventory.saved_many") }}</p>
+      {% endif %}
+      {% if request.args.get("added") %}
+        <p class="message success">{{ t("inventory.added") }}</p>
+      {% endif %}
+      {% if request.args.get("exported") %}
+        <div class="message success download-message">
+          <span>{{ t("inventory.export_created") }}: {{ request.args.get("exported") }}</span>
+          <a class="button-link" href="{{ url_for('export.download_workbook', session_id=session.id) }}">{{ t("inventory.download_export") }}</a>
+        </div>
+      {% endif %}
+      {% if request.args.get("deleted") %}
+        <p class="message success">{{ t("inventory.deleted") }}</p>
+      {% endif %}
+      <section class="panel">
+        {% if session %}
+          <h2>{{ session.session_display_name }}</h2>
+          <p>{{ t("inventory.original_file") }}: {{ session.workbook_name }}</p>
+          <p>{{ t("inventory.status") }}: {{ session.status }}</p>
+          {% if session.selected_sheet %}
+            <p>{{ t("inventory.sections") }}: {{ sections|length }}</p>
+            <form method="post" action="{{ url_for('export.export_workbook', session_id=session.id) }}" data-loading-message="{{ t('loading.export') }}">
+              <button type="submit">{{ t("inventory.export") }}</button>
+            </form>
+            <p><a href="{{ url_for('inventory.select_sheet', session_id=session.id) }}">{{ t("inventory.change_sheet") }}</a></p>
+            {% if session.export_warning %}
+              <p class="message warning">{{ session.export_warning }}</p>
+            {% endif %}
+          {% endif %}
+        {% elif sessions %}
+          {% if active_sessions %}
+            <h2>{{ t("inventory.active_sessions") }}</h2>
+            <ul class="session-list">
+              {% for item in active_sessions %}
+                <li class="session-item active-session">
+                  <div class="session-details">
+                    <a class="session-title" href="{{ url_for('inventory.inventory_session', session_id=item.id) }}">{{ item.session_display_name }}</a>
+                    <span>{{ t("inventory.session_number") }} #{{ item.id }}</span>
+                    <span>{{ t("inventory.original_file") }}: {{ item.workbook_name }}</span>
+                    <span>{{ t("inventory.sheet") }}: {{ item.selected_sheet or t("inventory.no_sheet") }}</span>
+                    <span>{{ t("inventory.last_modified") }}: {{ item.updated_at }}</span>
+                    <span>{{ t("inventory.status") }}: {{ t("inventory.status_" ~ item.status) }}</span>
+                  </div>
+                  <div class="session-actions">
+                    <a class="button-link" href="{{ url_for('inventory.inventory_session', session_id=item.id) }}">{{ t("inventory.continue") }}</a>
+                    <form method="post" action="{{ url_for('inventory.delete_session', session_id=item.id) }}" data-loading-message="{{ t('loading.delete') }}" onsubmit="return confirm('{{ t('inventory.delete_confirm') }}');">
+                      <button type="submit" class="secondary-button">{{ t("inventory.delete") }}</button>
+                    </form>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          {% if other_sessions %}
+            <h2>{{ t("inventory.other_sessions") }}</h2>
+            <ul class="session-list">
+              {% for item in other_sessions %}
+                <li class="session-item">
+                  <div class="session-details">
+                    <a class="session-title" href="{{ url_for('inventory.inventory_session', session_id=item.id) }}">{{ item.session_display_name }}</a>
+                    <span>{{ t("inventory.session_number") }} #{{ item.id }}</span>
+                    <span>{{ t("inventory.original_file") }}: {{ item.workbook_name }}</span>
+                    <span>{{ t("inventory.sheet") }}: {{ item.selected_sheet or t("inventory.no_sheet") }}</span>
+                    <span>{{ t("inventory.last_modified") }}: {{ item.updated_at }}</span>
+                    <span>{{ t("inventory.status") }}: {{ t("inventory.status_" ~ item.status) }}</span>
+                  </div>
+                  <div class="session-actions">
+                    <a class="button-link secondary-link" href="{{ url_for('inventory.inventory_session', session_id=item.id) }}">{{ t("inventory.open") }}</a>
+                    <form method="post" action="{{ url_for('inventory.delete_session', session_id=item.id) }}" data-loading-message="{{ t('loading.delete') }}" onsubmit="return confirm('{{ t('inventory.delete_confirm') }}');">
+                      <button type="submit" class="secondary-button">{{ t("inventory.delete") }}</button>
+                    </form>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        {% else %}
+          <p>{{ t("inventory.no_sessions") }}</p>
+        {% endif %}
+      </section>
+      {% if rows %}
+        <section class="panel add-item-panel">
+          <h2>{{ t("inventory.add_item") }}</h2>
+          <form method="post" action="{{ url_for('inventory.add_new_item', session_id=session.id) }}" class="add-item-form" data-loading-message="{{ t('loading.save') }}">
+            <div>
+              <label for="new-item">{{ t("inventory.item") }}</label>
+              <input id="new-item" name="item" required>
+            </div>
+            <div>
+              <label for="new-supplier">{{ t("inventory.supplier") }}</label>
+              <input id="new-supplier" name="supplier">
+            </div>
+            <div>
+              <label for="new-unit">{{ t("inventory.unit") }}</label>
+              <input id="new-unit" name="unit">
+            </div>
+            <div>
+              <label for="new-quantity">{{ t("inventory.quantity") }}</label>
+              <input id="new-quantity" name="quantity" type="number" inputmode="decimal" step="0.01">
+            </div>
+            <div>
+              <label for="new-price">{{ t("inventory.price") }}</label>
+              <input id="new-price" name="price" type="number" inputmode="decimal" step="0.01">
+            </div>
+            <button type="submit">{{ t("inventory.add_item") }}</button>
+          </form>
+        </section>
+        <form method="post" action="{{ url_for('inventory.update_quantities', session_id=session.id) }}" data-loading-message="{{ t('loading.save') }}">
+          <section class="panel filter-panel" aria-label="{{ t('inventory.filters') }}">
+            <div>
+              <label for="inventory-search">{{ t("inventory.search") }}</label>
+              <input id="inventory-search" type="search" placeholder="{{ t('inventory.search_placeholder') }}">
+            </div>
+            <div>
+              <label for="section-filter">{{ t("inventory.section_filter") }}</label>
+              <select id="section-filter">
+                <option value="">{{ t("inventory.all_sections") }}</option>
+                {% for section in sections %}
+                  <option value="{{ section.section_name }}">{{ section.section_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label for="status-filter">{{ t("inventory.status_filter") }}</label>
+              <select id="status-filter">
+                <option value="all">{{ t("inventory.all_items") }}</option>
+                <option value="changed">{{ t("inventory.changed_items") }}</option>
+                <option value="blank">{{ t("inventory.blank_items") }}</option>
+              </select>
+            </div>
+          </section>
+          <div class="sticky-actions">
+            <span id="visible-count">{{ rows|length }} {{ t("inventory.rows_visible") }}</span>
+            <button type="submit">{{ t("inventory.save_changes") }}</button>
+          </div>
+          <section class="inventory-table-wrap">
+            <table class="inventory-table" id="inventory-table">
+              <thead>
+                <tr>
+                  <th>{{ t("inventory.section") }}</th>
+                  <th>{{ t("inventory.item") }}</th>
+                  <th>{{ t("inventory.supplier") }}</th>
+                  <th>{{ t("inventory.unit") }}</th>
+                  <th>{{ t("inventory.quantity") }}</th>
+                  <th>{{ t("inventory.price") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in rows %}
+                  <tr data-section="{{ row.section_name }}" data-item="{{ row.item|string|lower }}" data-changed="{{ '1' if row.changed else '0' }}" data-blank="{{ '1' if row.is_blank else '0' }}">
+                    <td>{{ row.section_name }}</td>
+                    <td>{{ row.item }}</td>
+                    <td>{{ row.supplier or "" }}</td>
+                    <td>{{ row.unit or "" }}</td>
+                    <td>
+                      <input name="quantity_{{ row.id }}" value="{{ row.current_quantity or '' }}" type="number" inputmode="decimal" step="0.01" aria-label="{{ t('inventory.quantity') }} {{ row.item }}" placeholder="{{ t('inventory.not_counted') }}">
+                    </td>
+                    <td><input name="price_{{ row.id }}" value="{{ row.current_price or '' }}" type="number" inputmode="decimal" step="0.01" aria-label="{{ t('inventory.price') }} {{ row.item }}"></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+        </form>
+      {% endif %}
+      <footer class="app-footer">Inventar App &middot; Entwickelt von Alfonso Gomez-Jordana &middot; 2026</footer>
+    </main>
+    <div class="loading-overlay" id="loading-overlay" hidden>
+      <div class="loading-box" id="loading-message">{{ t("loading.default") }}</div>
+    </div>
+    <script>
+      const overlay = document.getElementById("loading-overlay");
+      const message = document.getElementById("loading-message");
+      function showLoading(text) {
+        message.textContent = text || "{{ t('loading.default') }}";
+        overlay.hidden = false;
+      }
+      document.querySelectorAll("form[data-loading-message]").forEach((form) => {
+        form.addEventListener("submit", () => {
+          showLoading(form.dataset.loadingMessage);
+        });
+      });
+
+      const search = document.getElementById("inventory-search");
+      const section = document.getElementById("section-filter");
+      const status = document.getElementById("status-filter");
+      const visibleCount = document.getElementById("visible-count");
+      const rows = Array.from(document.querySelectorAll("#inventory-table tbody tr"));
+      function applyFilters() {
+        const query = (search?.value || "").trim().toLowerCase();
+        const selectedSection = section?.value || "";
+        const selectedStatus = status?.value || "all";
+        let count = 0;
+        rows.forEach((row) => {
+          const matchesSearch = !query || row.dataset.item.includes(query);
+          const matchesSection = !selectedSection || row.dataset.section === selectedSection;
+          const matchesStatus = selectedStatus === "all" || (selectedStatus === "changed" && row.dataset.changed === "1") || (selectedStatus === "blank" && row.dataset.blank === "1");
+          const visible = matchesSearch && matchesSection && matchesStatus;
+          row.hidden = !visible;
+          if (visible) count += 1;
+        });
+        if (visibleCount) visibleCount.textContent = `${count} {{ t("inventory.rows_visible") }}`;
+      }
+      [search, section, status].forEach((control) => control?.addEventListener("input", applyFilters));
+      [section, status].forEach((control) => control?.addEventListener("change", applyFilters));
+    </script>
+  </body>
+</html>

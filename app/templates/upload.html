@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="{{ ui_locale }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ t("upload.title") }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <div class="header-row">
+          <div>
+            <h1>{{ t("upload.title") }}</h1>
+            <p>{{ t("upload.original_unchanged") }}</p>
+          </div>
+          <form class="language-form" method="get">
+            <label for="lang">{{ t("ui.language") }}</label>
+            <select id="lang" name="lang" onchange="this.form.submit()">
+              <option value="de" {% if ui_locale == "de" %}selected{% endif %}>Deutsch</option>
+              <option value="en" {% if ui_locale == "en" %}selected{% endif %}>English</option>
+            </select>
+          </form>
+        </div>
+        <nav class="page-nav" aria-label="{{ t('nav.main_menu') }}">
+          <a class="button-link secondary-link" href="{{ url_for('main.index') }}">{{ t("nav.main_menu") }}</a>
+        </nav>
+      </header>
+      {% if error %}
+        <p class="message error">{{ error }}</p>
+      {% endif %}
+      <form class="panel" method="post" enctype="multipart/form-data" data-loading-message="{{ t('loading.convert') }}">
+        <label for="workbook">{{ t("upload.workbook_label") }}</label>
+        <input id="workbook" name="workbook" type="file" accept=".xlsx,.xlsm">
+        <button type="submit">{{ t("upload.start_session") }}</button>
+      </form>
+      <form class="panel secondary-panel" method="post" action="{{ url_for('upload.use_sample_workbook') }}" data-loading-message="{{ t('loading.convert') }}">
+        <p>{{ t("upload.use_sample_text") }}</p>
+        <button type="submit">{{ t("upload.use_sample") }}</button>
+      </form>
+      <footer class="app-footer">Inventar App &middot; Entwickelt von Alfonso Gomez-Jordana &middot; 2026</footer>
+    </main>
+    <div class="loading-overlay" id="loading-overlay" hidden>
+      <div class="loading-box" id="loading-message">{{ t("loading.default") }}</div>
+    </div>
+    <script>
+      const overlay = document.getElementById("loading-overlay");
+      const message = document.getElementById("loading-message");
+      document.querySelectorAll("form[data-loading-message]").forEach((form) => {
+        form.addEventListener("submit", () => {
+          message.textContent = form.dataset.loadingMessage || "{{ t('loading.default') }}";
+          overlay.hidden = false;
+        });
+      });
+    </script>
+  </body>
+</html>

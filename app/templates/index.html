@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="{{ ui_locale }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ t("app.title") }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <div class="header-row">
+          <div>
+            <h1>{{ t("app.title") }}</h1>
+            <p>{{ t("app.subtitle") }}</p>
+          </div>
+          <form class="language-form" method="get">
+            <label for="lang">{{ t("ui.language") }}</label>
+            <select id="lang" name="lang" onchange="this.form.submit()">
+              <option value="de" {% if ui_locale == "de" %}selected{% endif %}>Deutsch</option>
+              <option value="en" {% if ui_locale == "en" %}selected{% endif %}>English</option>
+            </select>
+          </form>
+        </div>
+      </header>
+      <nav class="action-grid" aria-label="Primary actions">
+        <a class="action-card" href="{{ url_for('upload.upload_form') }}">{{ t("nav.upload") }}</a>
+        <a class="action-card" href="{{ url_for('inventory.inventory_home') }}">{{ t("nav.resume") }}</a>
+        <a class="action-card" href="{{ url_for('export.export_home') }}">{{ t("nav.exports") }}</a>
+      </nav>
+      <section class="tablet-connection panel" aria-labelledby="tablet-connection-title">
+        <div>
+          <h2 id="tablet-connection-title">{{ t("tablet.title") }}</h2>
+          <p>{{ t("tablet.note") }}</p>
+          {% if tablet_connection.url %}
+            <a class="tablet-url" href="{{ tablet_connection.url }}">{{ tablet_connection.url }}</a>
+          {% else %}
+            <p class="message warning tablet-warning">{{ t("tablet.unavailable") }}</p>
+          {% endif %}
+        </div>
+        {% if tablet_connection.qr_data_uri %}
+          <img class="tablet-qr" src="{{ tablet_connection.qr_data_uri }}" alt="{{ t('tablet.qr_alt') }}">
+        {% endif %}
+      </section>
+      <footer class="app-footer">Inventar App &middot; Entwickelt von Alfonso Gomez-Jordana &middot; 2026</footer>
+    </main>
+  </body>
+</html>
